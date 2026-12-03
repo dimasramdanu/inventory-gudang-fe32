@@ -321,27 +321,7 @@
   </div>
 
   <script>
-    // Opsional: isi URL Web App Google Apps Script jika di-host di luar Apps Script
-   const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
-
-async function fetchSheetData() {
-  const res = await fetch(WEB_APP_URL, { method: 'GET' });
-  const json = await res.json();
-  if (!json.success) throw new Error(json.message || 'Gagal memuat data spreadsheet.');
-  return json.data;
-}
-
-async function postSheetAction(bodyObj) {
-  await fetch(WEB_APP_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(bodyObj)
-  });
-  // Beri jeda singkat agar Google Sheets memproses baris & rumus SUMIF lalu tarik data terbaru
-  await new Promise(r => setTimeout(r, 900));
-  return await fetchSheetData();
-}
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
 
     const DEFAULT_ITEMS = [
       { nama: 'SOSIS', uom: 'Pack', kategori: 'SECTION HOT' },
@@ -451,6 +431,26 @@ async function postSheetAction(bodyObj) {
     let sectionChartInstance = null;
     const isAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
 
+    async function fetchSheetData() {
+      const res = await fetch(WEB_APP_URL, { method: 'GET' });
+      const json = await res.json();
+      if (!json.success || !json.data) {
+        throw new Error(json.message || 'Gagal memuat data spreadsheet.');
+      }
+      return json.data;
+    }
+
+    async function postSheetAction(bodyObj) {
+      await fetch(WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      await new Promise(r => setTimeout(r, 900));
+      return await fetchSheetData();
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('tanggalTrx').value = new Date().toISOString().slice(0, 10);
       recalculateLocalRekap();
@@ -461,7 +461,8 @@ async function postSheetAction(bodyObj) {
       const awalMap = {};
       stateData.rekap.forEach(r => { awalMap[r.namaItem] = r.awal; });
 
-      stateData.rekap = stateData.items.map((item, idx) => {
+      const itemList = (stateData.items && stateData.items.length) ? stateData.items : DEFAULT_ITEMS;
+      stateData.rekap = itemList.map((item, idx) => {
         const masuk = stateData.barangMasuk
           .filter(m => m.namaItem === item.nama)
           .reduce((acc, cur) => acc + (Number(cur.jumlah) || 0), 0);
@@ -485,7 +486,7 @@ async function postSheetAction(bodyObj) {
       stateData.updatedAt = new Date().toLocaleTimeString('id-ID');
     }
 
-    function loadRealtimeData() {
+    async function loadRealtimeData() {
       document.getElementById('lastSync').textContent = 'Menyinkronkan...';
 
       if (isAppsScript) {
@@ -504,17 +505,16 @@ async function postSheetAction(bodyObj) {
       }
 
       if (WEB_APP_URL) {
-        fetch(WEB_APP_URL + '?action=getData')
-          .then(r => r.json())
-          .then(data => {
-            stateData = data;
-            renderAll();
-          })
-          .catch(() => {
-            recalculateLocalRekap();
-            renderAll();
-          });
-        return;
+        try {
+          stateData = await fetchSheetData();
+          renderAll();
+          return;
+        } catch (err) {
+          recalculateLocalRekap();
+          renderAll();
+          document.getElementById('lastSync').textContent = 'Offline/Fallback: ' + err.message;
+          return;
+        }
       }
 
       recalculateLocalRekap();
@@ -522,9 +522,9 @@ async function postSheetAction(bodyObj) {
     }
 
     function renderAll() {
-      document.getElementById('titleCabang').textContent = 'LAPORAN STOCK BARANG - ' + stateData.cabang;
-      document.getElementById('titlePeriode').textContent = stateData.periode + ' • Dashboard Keluar Masuk Barang';
-      document.getElementById('lastSync').textContent = 'Update: ' + stateData.updatedAt;
+      document.getElementById('titleCabang').textContent = 'LAPORAN STOCK BARANG - ' + (stateData.cabang || '88SEOUL LIVINGWORLD ALAMSUTERA');
+      document.getElementById('titlePeriode').textContent = (stateData.periode || 'Periode : Desember 2026') + ' • Dashboard Keluar Masuk Barang';
+      document.getElementById('lastSync').textContent = 'Update: ' + (stateData.updatedAt || '-');
 
       const aktifItem = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0).length;
       document.getElementById('kpiTotalItem').textContent = stateData.rekap.length;
@@ -540,7 +540,8 @@ async function postSheetAction(bodyObj) {
     function populateItemDropdown() {
       const select = document.getElementById('itemTrx');
       const prevVal = select.value;
-      select.innerHTML = '<option value="">-- Pilih Nama Item --</option>' + stateData.items.map(item => {
+      const list = (stateData.items && stateData.items.length) ? stateData.items : DEFAULT_ITEMS;
+      select.innerHTML = '<option value="">-- Pilih Nama Item --</option>' + list.map(item => {
         const label = item.uom ? `${item.nama} (${item.uom})` : item.nama;
         return `<option value="${escapeHtml(item.nama)}">${escapeHtml(label)}</option>`;
       }).join('');
@@ -577,7 +578,7 @@ async function postSheetAction(bodyObj) {
       }).join('');
     }
 
-    function handleSubmitTrx(e) {
+    async function handleSubmitTrx(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSimpanTrx');
       const statusEl = document.getElementById('formStatus');
@@ -612,7 +613,24 @@ async function postSheetAction(bodyObj) {
         return;
       }
 
-      const itemObj = stateData.items.find(i => i.nama === payload.namaItem) || { uom: '' };
+      if (WEB_APP_URL) {
+        try {
+          stateData = await postSheetAction({ action: 'simpanTransaksi', payload });
+          renderAll();
+          btn.disabled = false;
+          btn.textContent = 'Simpan Transaksi';
+          resetForm(statusEl, 'Transaksi tersimpan ke spreadsheet dan data disinkronkan.', true);
+          return;
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Transaksi';
+          resetForm(statusEl, 'Gagal menyimpan ke spreadsheet: ' + err.message, false);
+          return;
+        }
+      }
+
+      const list = (stateData.items && stateData.items.length) ? stateData.items : DEFAULT_ITEMS;
+      const itemObj = list.find(i => i.nama === payload.namaItem) || { uom: '' };
       const rowData = { ...payload, uom: itemObj.uom };
       if (payload.tipe === 'MASUK') stateData.barangMasuk.push(rowData);
       else stateData.barangKeluar.push(rowData);
@@ -624,7 +642,7 @@ async function postSheetAction(bodyObj) {
       resetForm(statusEl, 'Transaksi tercatat pada dashboard.', true);
     }
 
-    function handleAwalChange(rowNumber, namaItem, val) {
+    async function handleAwalChange(rowNumber, namaItem, val) {
       const num = Number(val) || 0;
       if (isAppsScript) {
         google.script.run
@@ -635,6 +653,16 @@ async function postSheetAction(bodyObj) {
           .withFailureHandler(err => alert('Gagal update stok awal: ' + err.message))
           .updateStokAwal(rowNumber, num);
         return;
+      }
+
+      if (WEB_APP_URL) {
+        try {
+          stateData = await postSheetAction({ action: 'updateStokAwal', rowNumber, nilaiAwal: num });
+          renderAll();
+          return;
+        } catch (err) {
+          alert('Gagal update stok awal ke spreadsheet: ' + err.message);
+        }
       }
 
       const target = stateData.rekap.find(r => r.namaItem === namaItem);
