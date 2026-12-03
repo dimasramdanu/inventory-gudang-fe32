@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Stok - 88SEOUL Living World Alam Sutera</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #006a64;
+      --primary-dark: #004d49;
+      --primary-light: #cce8e4;
+      --text: #182221;
+      --muted: #5c6f6d;
+      --border: #dfe8e6;
+      --in-color: #0e8a64;
+      --out-color: #d9534f;
+      --warn-bg: #fff6e5;
+      --warn-text: #9a5b00;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); position: relative; min-height: 100vh; }
+
+    /* Watermark ramdanu fadillah fe32 */
+    .watermark-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+      opacity: 0.065;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      align-items: center;
+      justify-items: center;
+    }
+    .watermark-text {
+      transform: rotate(-28deg);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #003d39;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+    header {
+      background: linear-gradient(135deg, #00524d, #007a72);
+      color: #fff;
+      padding: 20px 24px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(0, 106, 100, 0.16);
+    }
+    header h1 { font-size: 20px; font-weight: 700; }
+    header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sync-badge {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-refresh { background: #fff; color: var(--primary); }
+    .btn-refresh:hover { background: var(--primary-light); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--primary); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--primary); }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c8d6d4;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-bar input, .filter-bar select { flex: 1; min-width: 180px; }
+
+    .table-wrap { overflow-x: auto; max-height: 460px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--primary);
+      color: #fff;
+      text-align: left;
+      padding: 10px 12px;
+      z-index: 2;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #edf2f1; }
+    tr:nth-child(even) td { background: #f8fbfa; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge-sec {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .zero-stock { background: var(--warn-bg); color: var(--warn-text); font-weight: 700; border-radius: 6px; padding: 2px 6px; }
+    .awal-input { width: 78px; padding: 4px 6px; text-align: right; font-size: 12px; }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .status-ok { display: block; background: #e6f6f0; color: #0b6e4f; }
+    .status-err { display: block; background: #fdecec; color: #a82020; }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="watermark-overlay" aria-hidden="true">
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="titleCabang">LAPORAN STOCK BARANG - 88SEOUL LIVINGWORLD ALAMSUTERA</h1>
+        <p id="titlePeriode">Periode : Desember 2026 • Dashboard Keluar Masuk Barang</p>
+      </div>
+      <div class="header-actions">
+        <span class="sync-badge" id="lastSync">Menyiapkan data...</span>
+        <button class="btn-refresh" onclick="loadRealtimeData()">↻ Sync Data</button>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Item Terdaftar</div>
+        <div class="kpi-value" id="kpiTotalItem">0</div>
+        <div class="kpi-sub">Hot, Veggie & Cold</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Item Aktif Bergerak</div>
+        <div class="kpi-value" id="kpiItemAktif">0</div>
+        <div class="kpi-sub">Memiliki transaksi IN / OUT</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Transaksi Masuk</div>
+        <div class="kpi-value" id="kpiTrxMasuk" style="color: var(--in-color);">0</div>
+        <div class="kpi-sub">Baris log Barang Masuk</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Transaksi Keluar</div>
+        <div class="kpi-value" id="kpiTrxKeluar" style="color: var(--out-color);">0</div>
+        <div class="kpi-sub">Baris log Barang Keluar</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-title">Input Keluar / Masuk Barang</div>
+        <form id="trxForm" onsubmit="handleSubmitTrx(event)">
+          <div class="form-group">
+            <label for="tipeTrx">Jenis Transaksi</label>
+            <select id="tipeTrx" required>
+              <option value="MASUK">Barang Masuk (IN)</option>
+              <option value="KELUAR">Barang Keluar (OUT)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tanggalTrx">Tanggal</label>
+            <input type="date" id="tanggalTrx" required />
+          </div>
+          <div class="form-group">
+            <label for="itemTrx">Nama Item</label>
+            <select id="itemTrx" required></select>
+          </div>
+          <div class="form-group">
+            <label for="jumlahTrx">Jumlah</label>
+            <input type="number" id="jumlahTrx" step="any" min="0.01" placeholder="Contoh: 10" required />
+          </div>
+          <div class="form-group">
+            <label for="ketTrx">Keterangan</label>
+            <input type="text" id="ketTrx" placeholder="Contoh: Penerimaan supplier / Pemakaian kitchen" />
+          </div>
+          <button type="submit" class="btn-primary" id="btnSimpanTrx" style="width: 100%;">Simpan Transaksi</button>
+          <div id="formStatus" class="status-msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Rekap Stok Otomatis (Awal + IN − OUT)</div>
+        <div class="filter-bar">
+          <input type="text" id="searchInput" placeholder="Cari nama item..." oninput="renderRekapTable()" />
+          <select id="sectionFilter" onchange="renderRekapTable()">
+            <option value="ALL">Semua Section</option>
+            <option value="SECTION HOT">SECTION HOT</option>
+            <option value="SECTION VEGGIE">SECTION VEGGIE</option>
+            <option value="SECTION COLD">SECTION COLD</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Item</th>
+                <th>Section</th>
+                <th>UoM</th>
+                <th class="num">Awal</th>
+                <th class="num">IN</th>
+                <th class="num">OUT</th>
+                <th class="num">Akhir</th>
+              </tr>
+            </thead>
+            <tbody id="rekapBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-title">Perbandingan IN vs OUT (Item Aktif)</div>
+        <canvas id="movementChart" height="160"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Jumlah Item per Section</div>
+        <canvas id="sectionChart" height="160"></canvas>
+      </div>
+    </div>
+
+    <footer>ramdanu fadillah fe32</footer>
+  </div>
+
+  <script>
+    // Opsional: isi URL Web App Google Apps Script jika di-host di luar Apps Script
+    const WEB_APP_URL = '';
+
+    const DEFAULT_ITEMS = [
+      { nama: 'SOSIS', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'BAKED BEANS', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'FROZEN CORN', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'FROZEN PEAS', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'DANMUJI', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'FRESH KIMCHI VENDOR', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'FISH CAKE', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'SHREDDED MOZZA-PIZZA', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'BEEF SHOULDER CLOD', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'BEEF SIRLOIN', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'SQUID', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'CHICKEN BREAST', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'CHICKEN THIGH', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'CLAM', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'SHRIMP', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'SHRIMP UTUH', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'GROUND BEEF', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'GABLI', uom: 'Pack', kategori: 'SECTION HOT' },
+      { nama: 'EGG GRADE A', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'SHREDDED CABBAGE', uom: 'KG', kategori: 'SECTION VEGGIE' },
+      { nama: 'GREEN ONION', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'ONION', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'CARROT', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'GINGER', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'RED BELL PEPPER', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'KYURI CUCUMBER', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'SPINACH', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'ZUCCHINI', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'FUJI APPLE', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'DRY WOOD EAR MUSHROOM', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'GARLIC (KUPAS)', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'GREEN CHILI PEPPER', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'KING MUSHROOM', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'GREEN KIW', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'KUCAI', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'SWEET PEAR', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'RADISH DAIKON', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'RED CHILI PEPPER', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'ROUND SOFT TOFU', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'CABE RAWIT MERAH', uom: 'G', kategori: 'SECTION VEGGIE' },
+      { nama: 'SOFT TOFU KOTAK KONGKEI', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'AJINOMOTO GYOZA (10X30)', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'GIMARI (NOR NOODLE ROLL)', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'KKO KKO SAUCE VENDOR', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'KIMCHI', uom: 'PAC', kategori: 'SECTION VEGGIE' },
+      { nama: 'PUDDING PREMIX', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SEAWEED SPRINKLES', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'MAYONNAISE KEWPIE', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'JAPANICA RICE', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'FRIED OIL', uom: 'CAR', kategori: 'SECTION COLD' },
+      { nama: 'ICHIMI', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'PROCHIZ QUICK MELT', uom: 'EA', kategori: 'SECTION COLD' },
+      { nama: 'BAKING POWDER', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SEAWEED', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'CHILIBEAN SAUCE (TOBAN)', uom: 'CAN', kategori: 'SECTION COLD' },
+      { nama: 'OYSTER SAUCE', uom: 'CAN', kategori: 'SECTION COLD' },
+      { nama: 'SWEET POTATO NOODLE', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'WHITE SUGAR', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'VINEGAR', uom: 'BT', kategori: 'SECTION COLD' },
+      { nama: 'PANCAKE MIX', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'MACARONI', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'BREAD CRUMBS 500 G', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SALT', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SOMEN (NOODLE)', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SOYBEAN PASTE', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'COOKING OIL', uom: 'BT', kategori: 'SECTION COLD' },
+      { nama: 'TEPUNG PAJEON KLG A1', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'KETCHUP TOMATO DELMON', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'WIJEN', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'SOY SAUCE', uom: 'BT', kategori: 'SECTION COLD' },
+      { nama: 'SESAME OIL', uom: 'BT', kategori: 'SECTION COLD' },
+      { nama: 'FINE CHILI POWDER', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'MIRIN', uom: 'JC', kategori: 'SECTION COLD' },
+      { nama: 'LUNCHEON AYAM', uom: 'CAN', kategori: 'SECTION COLD' },
+      { nama: 'CORN SYRUP', uom: 'JC', kategori: 'SECTION COLD' },
+      { nama: 'COARSE CHILI PEPPER', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'BLACK PEPPER', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'MSG AJINOMOTO', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'POTATO STARCH', uom: 'BAG', kategori: 'SECTION COLD' },
+      { nama: 'CHILI OIL', uom: 'JC', kategori: 'SECTION COLD' },
+      { nama: 'CHILI PASTE (GOCHUJANG)', uom: 'CAN', kategori: 'SECTION COLD' },
+      { nama: 'BEEF DAGIDA', uom: 'PAC', kategori: 'SECTION COLD' },
+      { nama: 'MUSHROOM DARK SOY SAUCE', uom: 'JC', kategori: 'SECTION COLD' }
+    ];
+
+    let stateData = {
+      cabang: '88SEOUL LIVINGWORLD ALAMSUTERA',
+      periode: 'Periode : Desember 2026',
+      updatedAt: '',
+      items: DEFAULT_ITEMS,
+      rekap: [],
+      barangMasuk: [
+        { tanggal: '2026-12-01', namaItem: 'SOSIS', uom: 'Pack', jumlah: 50, keterangan: 'Penerimaan supplier' },
+        { tanggal: '2026-12-01', namaItem: 'EGG GRADE A', uom: 'G', jumlah: 1000, keterangan: 'Penerimaan supplier' },
+        { tanggal: '2026-12-02', namaItem: 'JAPANICA RICE', uom: 'PAC', jumlah: 25, keterangan: '' },
+        { tanggal: '2026-12-02', namaItem: 'BAKED BEANS', uom: 'Pack', jumlah: 4, keterangan: '' }
+      ],
+      barangKeluar: [
+        { tanggal: '2026-12-02', namaItem: 'SOSIS', uom: 'Pack', jumlah: 10, keterangan: 'Pemakaian kitchen' },
+        { tanggal: '2026-12-02', namaItem: 'EGG GRADE A', uom: 'G', jumlah: 200, keterangan: 'Pemakaian kitchen' }
+      ]
+    };
+
+    let movementChartInstance = null;
+    let sectionChartInstance = null;
+    const isAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tanggalTrx').value = new Date().toISOString().slice(0, 10);
+      recalculateLocalRekap();
+      loadRealtimeData();
+    });
+
+    function recalculateLocalRekap() {
+      const awalMap = {};
+      stateData.rekap.forEach(r => { awalMap[r.namaItem] = r.awal; });
+
+      stateData.rekap = stateData.items.map((item, idx) => {
+        const masuk = stateData.barangMasuk
+          .filter(m => m.namaItem === item.nama)
+          .reduce((acc, cur) => acc + (Number(cur.jumlah) || 0), 0);
+        const keluar = stateData.barangKeluar
+          .filter(k => k.namaItem === item.nama)
+          .reduce((acc, cur) => acc + (Number(cur.jumlah) || 0), 0);
+        const awal = Number(awalMap[item.nama]) || 0;
+        const akhir = awal + masuk - keluar;
+
+        return {
+          rowNumber: idx + 6,
+          section: item.kategori,
+          namaItem: item.nama,
+          uom: item.uom,
+          awal,
+          masuk,
+          keluar,
+          akhir
+        };
+      });
+      stateData.updatedAt = new Date().toLocaleTimeString('id-ID');
+    }
+
+    function loadRealtimeData() {
+      document.getElementById('lastSync').textContent = 'Menyinkronkan...';
+
+      if (isAppsScript) {
+        google.script.run
+          .withSuccessHandler(data => {
+            stateData = data;
+            renderAll();
+          })
+          .withFailureHandler(err => {
+            recalculateLocalRekap();
+            renderAll();
+            document.getElementById('lastSync').textContent = 'Mode lokal: ' + err.message;
+          })
+          .getDashboardData();
+        return;
+      }
+
+      if (WEB_APP_URL) {
+        fetch(WEB_APP_URL + '?action=getData')
+          .then(r => r.json())
+          .then(data => {
+            stateData = data;
+            renderAll();
+          })
+          .catch(() => {
+            recalculateLocalRekap();
+            renderAll();
+          });
+        return;
+      }
+
+      recalculateLocalRekap();
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById('titleCabang').textContent = 'LAPORAN STOCK BARANG - ' + stateData.cabang;
+      document.getElementById('titlePeriode').textContent = stateData.periode + ' • Dashboard Keluar Masuk Barang';
+      document.getElementById('lastSync').textContent = 'Update: ' + stateData.updatedAt;
+
+      const aktifItem = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0).length;
+      document.getElementById('kpiTotalItem').textContent = stateData.rekap.length;
+      document.getElementById('kpiItemAktif').textContent = aktifItem;
+      document.getElementById('kpiTrxMasuk').textContent = stateData.barangMasuk.length;
+      document.getElementById('kpiTrxKeluar').textContent = stateData.barangKeluar.length;
+
+      populateItemDropdown();
+      renderRekapTable();
+      renderCharts();
+    }
+
+    function populateItemDropdown() {
+      const select = document.getElementById('itemTrx');
+      const prevVal = select.value;
+      select.innerHTML = '<option value="">-- Pilih Nama Item --</option>' + stateData.items.map(item => {
+        const label = item.uom ? `${item.nama} (${item.uom})` : item.nama;
+        return `<option value="${escapeHtml(item.nama)}">${escapeHtml(label)}</option>`;
+      }).join('');
+      if (prevVal) select.value = prevVal;
+    }
+
+    function renderRekapTable() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sec = document.getElementById('sectionFilter').value;
+      const tbody = document.getElementById('rekapBody');
+
+      const filtered = stateData.rekap.filter(r => {
+        const matchSec = sec === 'ALL' || r.section === sec;
+        const matchName = !q || r.namaItem.toLowerCase().includes(q);
+        return matchSec && matchName;
+      });
+
+      tbody.innerHTML = filtered.map(r => {
+        const akhirClass = r.akhir <= 0 ? 'zero-stock' : '';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.namaItem)}</strong></td>
+            <td><span class="badge-sec">${escapeHtml(r.section.replace('SECTION ', ''))}</span></td>
+            <td>${escapeHtml(r.uom)}</td>
+            <td class="num">
+              <input class="awal-input" type="number" step="any" value="${r.awal}"
+                onchange="handleAwalChange(${r.rowNumber}, '${escapeJs(r.namaItem)}', this.value)" />
+            </td>
+            <td class="num" style="color: var(--in-color); font-weight: 600;">${formatNum(r.masuk)}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 600;">${formatNum(r.keluar)}</td>
+            <td class="num"><span class="${akhirClass}">${formatNum(r.akhir)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleSubmitTrx(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSimpanTrx');
+      const statusEl = document.getElementById('formStatus');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      statusEl.className = 'status-msg';
+      statusEl.style.display = 'none';
+
+      const payload = {
+        tipe: document.getElementById('tipeTrx').value,
+        tanggal: document.getElementById('tanggalTrx').value,
+        namaItem: document.getElementById('itemTrx').value,
+        jumlah: Number(document.getElementById('jumlahTrx').value),
+        keterangan: document.getElementById('ketTrx').value
+      };
+
+      if (isAppsScript) {
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Transaksi';
+            stateData = res.data;
+            renderAll();
+            resetForm(statusEl, res.message, true);
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Transaksi';
+            resetForm(statusEl, err.message, false);
+          })
+          .simpanTransaksi(payload);
+        return;
+      }
+
+      const itemObj = stateData.items.find(i => i.nama === payload.namaItem) || { uom: '' };
+      const rowData = { ...payload, uom: itemObj.uom };
+      if (payload.tipe === 'MASUK') stateData.barangMasuk.push(rowData);
+      else stateData.barangKeluar.push(rowData);
+
+      recalculateLocalRekap();
+      renderAll();
+      btn.disabled = false;
+      btn.textContent = 'Simpan Transaksi';
+      resetForm(statusEl, 'Transaksi tercatat pada dashboard.', true);
+    }
+
+    function handleAwalChange(rowNumber, namaItem, val) {
+      const num = Number(val) || 0;
+      if (isAppsScript) {
+        google.script.run
+          .withSuccessHandler(res => {
+            stateData = res.data;
+            renderAll();
+          })
+          .withFailureHandler(err => alert('Gagal update stok awal: ' + err.message))
+          .updateStokAwal(rowNumber, num);
+        return;
+      }
+
+      const target = stateData.rekap.find(r => r.namaItem === namaItem);
+      if (target) {
+        target.awal = num;
+        target.akhir = target.awal + target.masuk - target.keluar;
+      }
+      renderRekapTable();
+    }
+
+    function resetForm(statusEl, msg, ok) {
+      document.getElementById('jumlahTrx').value = '';
+      document.getElementById('ketTrx').value = '';
+      statusEl.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+      statusEl.textContent = msg;
+    }
+
+    function renderCharts() {
+      const aktif = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0);
+      const labels = aktif.map(r => r.namaItem);
+
+      if (movementChartInstance) movementChartInstance.destroy();
+      movementChartInstance = new Chart(document.getElementById('movementChart'), {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Belum ada transaksi'],
+          datasets: [
+            { label: 'IN (Masuk)', data: aktif.length ? aktif.map(r => r.masuk) : [0], backgroundColor: '#0e8a64' },
+            { label: 'OUT (Keluar)', data: aktif.length ? aktif.map(r => r.keluar) : [0], backgroundColor: '#d9534f' }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+
+      const secCounts = ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'].map(
+        s => stateData.rekap.filter(r => r.section === s).length
+      );
+
+      if (sectionChartInstance) sectionChartInstance.destroy();
+      sectionChartInstance = new Chart(document.getElementById('sectionChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'],
+          datasets: [{ data: secCounts, backgroundColor: ['#006a64', '#38a397', '#9ad3cc'] }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function formatNum(n) { return Number(n || 0).toLocaleString('id-ID'); }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeJs(str) { return String(str || '').replace(/'/g, "\\'"); }
+  </script>
+</body>
+</html>
