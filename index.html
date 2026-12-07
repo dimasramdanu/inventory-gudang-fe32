@@ -46,6 +46,46 @@
       user-select: none;
     }
 
+    /* LOGO STYLING */
+    .login-logo-wrap {
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+    .login-logo-wrap img {
+      max-height: 58px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .header-logo-wrap {
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+    .header-logo-wrap img {
+      height: 46px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
     /* HALAMAN LOGIN */
     #loginScreen {
       min-height: 100vh;
@@ -68,7 +108,7 @@
     .login-header {
       background: linear-gradient(135deg, #00524d, #007a72);
       color: #fff;
-      padding: 24px;
+      padding: 22px 24px;
       text-align: center;
     }
     .login-header h2 { font-size: 19px; font-weight: 700; }
@@ -93,7 +133,7 @@
     header {
       background: linear-gradient(135deg, #00524d, #007a72);
       color: #fff;
-      padding: 20px 24px;
+      padding: 18px 24px;
       border-radius: 12px;
       display: flex;
       flex-wrap: wrap;
@@ -103,7 +143,7 @@
       margin-bottom: 18px;
       box-shadow: 0 4px 14px rgba(0, 106, 100, 0.16);
     }
-    header h1 { font-size: 20px; font-weight: 700; }
+    header h1 { font-size: 19px; font-weight: 700; }
     header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
 
     .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -255,6 +295,9 @@
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-header">
+        <div class="login-logo-wrap">
+          <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
+        </div>
         <h2>LOGIN INVENTORY</h2>
         <p>88SEOUL LIVINGWORLD ALAMSUTERA</p>
       </div>
@@ -279,9 +322,14 @@
   <div id="dashboardScreen">
     <div class="container">
       <header>
-        <div>
-          <h1 id="titleCabang">LAPORAN STOCK BARANG - 88SEOUL LIVINGWORLD ALAMSUTERA</h1>
-          <p id="titlePeriode">Periode : Desember 2026 • Terhubung Real-Time ke Google Sheets</p>
+        <div class="brand-header-left">
+          <div class="header-logo-wrap">
+            <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
+          </div>
+          <div>
+            <h1 id="titleCabang">LAPORAN STOCK BARANG - 88SEOUL LIVINGWORLD ALAMSUTERA</h1>
+            <p id="titlePeriode">Periode : Desember 2026 • Terhubung Real-Time ke Google Sheets</p>
+          </div>
         </div>
         <div class="header-actions">
           <span class="user-badge" id="userInfoBadge">User</span>
@@ -392,8 +440,9 @@
   </div>
 
   <script>
-    
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec'
+
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
+
     const SESSION_KEY = '88seoul_logged_user';
     let stateData = { items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
     let movementChartInstance = null;
