@@ -395,7 +395,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Total Item Terdaftar</div>
           <div class="kpi-value" id="kpiTotalItem">0</div>
-          <div class="kpi-sub">Hot, Veggie & Cold</div>
+          <div class="kpi-sub">Hot, Veggie, Cold &amp; Floor</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Item Aktif Bergerak</div>
@@ -489,6 +489,7 @@
               <option value="SECTION HOT">SECTION HOT</option>
               <option value="SECTION VEGGIE">SECTION VEGGIE</option>
               <option value="SECTION COLD">SECTION COLD</option>
+              <option value="SECTION FLOOR">SECTION FLOOR</option>
             </select>
           </div>
           <div class="table-wrap">
@@ -526,7 +527,7 @@
   </div>
 
   <script>
-    // GANTI DENGAN URL /exec WEB APP APPS SCRIPT ANDA
+    
     const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
 
     const SESSION_KEY = '88seoul_logged_user';
@@ -790,15 +791,17 @@
 
       tbody.innerHTML = filtered.map(r => {
         const akhirClass = r.akhir <= 0 ? 'zero-stock' : '';
+        const awalCell = r.rowNumber
+          ? `<input class="awal-input" type="number" step="any" value="${r.awal}"
+              onchange="handleAwalChange(${r.rowNumber}, this.value)" title="Ubah stok awal" />`
+          : `<span title="Tambahkan di sheet Daftar Rekap Barang untuk edit langsung">${formatNum(r.awal)}</span>`;
+
         return `
           <tr>
             <td><strong>${escapeHtml(r.namaItem)}</strong></td>
             <td><span class="badge-sec">${escapeHtml(r.section.replace('SECTION ', ''))}</span></td>
             <td>${escapeHtml(r.uom)}</td>
-            <td class="num">
-              <input class="awal-input" type="number" step="any" value="${r.awal}"
-                onchange="handleAwalChange(${r.rowNumber}, this.value)" title="Ubah stok awal" />
-            </td>
+            <td class="num">${awalCell}</td>
             <td class="num" style="color: var(--in-color); font-weight: 600;">${formatNum(r.masuk)}</td>
             <td class="num" style="color: var(--out-color); font-weight: 600;">${formatNum(r.keluar)}</td>
             <td class="num"><span class="${akhirClass}">${formatNum(r.akhir)}</span></td>
@@ -883,7 +886,7 @@
         options: { responsive: true, scales: { y: { beginAtZero: true } } }
       });
 
-      const secCounts = ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'].map(
+      const secCounts = ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD', 'SECTION FLOOR'].map(
         s => stateData.rekap.filter(r => r.section === s).length
       );
 
@@ -891,10 +894,10 @@
       sectionChartInstance = new Chart(document.getElementById('sectionChart'), {
         type: 'doughnut',
         data: {
-          labels: ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'],
+          labels: ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD', 'SECTION FLOOR'],
           datasets: [{
             data: secCounts,
-            backgroundColor: ['#006a64', '#38a397', '#9ad3cc']
+            backgroundColor: ['#006a64', '#38a397', '#9ad3cc', '#e09f3e']
           }]
         },
         options: { responsive: true }
