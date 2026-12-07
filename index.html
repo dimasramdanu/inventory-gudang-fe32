@@ -3,206 +3,332 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rekap Stock - 88SEOUL LIVINGWORLD ALAMSUTERA</title>
+  <title>Dashboard Stok - 88SEOUL</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --primary: #065f46;
-      --primary-dark: #064e3b;
-      --bg: #f3f6f4;
+      --bg: #f4f7f6;
       --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --in-color: #059669;
-      --out-color: #dc2626;
-      --akhir-bg: #fef3c7;
-      --akhir-color: #92400e;
+      --primary: #006a64;
+      --primary-light: #cce8e4;
+      --text: #182221;
+      --muted: #5c6f6d;
+      --border: #dfe8e6;
+      --in-color: #0e8a64;
+      --in-bg: #e6f6f0;
+      --out-color: #d9534f;
+      --out-bg: #fdecec;
+      --warn-bg: #fff6e5;
+      --warn-text: #9a5b00;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); position: relative; min-height: 100vh; }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    .watermark-layer {
+    .watermark-overlay {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 999;
+      z-index: 9999;
+      overflow: hidden;
+      opacity: 0.065;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(4, 1fr);
       align-items: center;
       justify-items: center;
-      opacity: 0.09;
+    }
+    .watermark-text {
+      transform: rotate(-28deg);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #003d39;
+      white-space: nowrap;
       user-select: none;
     }
 
-    .watermark-text {
-      font-size: 20px;
-      font-weight: 700;
-      color: #1f2937;
-      transform: rotate(-22deg);
-      white-space: nowrap;
+    /* LOGO STYLING */
+    .login-logo-wrap {
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+    .login-logo-wrap img {
+      max-height: 58px;
+      width: auto;
+      display: block;
+      object-fit: contain;
     }
 
-    .container { max-width: 1220px; margin: 0 auto; position: relative; z-index: 2; }
+    .brand-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .header-logo-wrap {
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+    .header-logo-wrap img {
+      height: 46px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
 
-    .header-card {
+    /* HALAMAN LOGIN */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      z-index: 2;
+    }
+    .login-card {
       background: var(--card);
       border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 400px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 106, 100, 0.14);
+    }
+    .login-header {
+      background: linear-gradient(135deg, #00524d, #007a72);
+      color: #fff;
+      padding: 22px 24px;
+      text-align: center;
+    }
+    .login-header h2 { font-size: 19px; font-weight: 700; }
+    .login-header p { font-size: 12px; opacity: 0.9; margin-top: 5px; }
+    .login-body { padding: 24px; }
+    .login-error {
+      display: none;
+      background: #fdecec;
+      color: #a82020;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* DASHBOARD UTAMA */
+    #dashboardScreen { display: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+    header {
+      background: linear-gradient(135deg, #00524d, #007a72);
+      color: #fff;
+      padding: 18px 24px;
       border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(0, 106, 100, 0.16);
     }
+    header h1 { font-size: 19px; font-weight: 700; }
+    header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
 
-    .header-card h1 { font-size: 20px; color: var(--primary-dark); margin-bottom: 4px; }
-    .meta { font-size: 13px; color: var(--muted); }
-
-    .btn {
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sync-badge, .user-badge {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+    button {
       border: none;
       border-radius: 8px;
       padding: 9px 14px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: 0.15s ease;
     }
-
+    .btn-refresh { background: #fff; color: var(--primary); }
+    .btn-refresh:hover { background: var(--primary-light); }
+    .btn-logout { background: #d9534f; color: #fff; }
+    .btn-logout:hover { background: #c0392b; }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-primary:hover { background: #00524d; }
+    .btn-primary:disabled { background: #8bbab7; cursor: not-allowed; }
 
-    .grid-2 {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 16px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
     }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--primary); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-    .history-grid {
+    .main-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-top: 16px;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
     }
-
     @media (max-width: 900px) {
-      .grid-2, .history-grid { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .card h2 { font-size: 16px; margin-bottom: 12px; color: var(--primary-dark); }
-
-    .form-group { margin-bottom: 10px; }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      color: #374151;
-    }
-
-    .form-group input,
-    .form-group select {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 13px;
-      background: #fff;
-    }
-
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .toolbar input, .toolbar select {
-      padding: 8px 10px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 13px;
-      background: #fff;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      max-height: 450px;
-      overflow-y: auto;
       border-radius: 10px;
-      border: 1px solid var(--border);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+    .card-header-row .card-title { margin-bottom: 0; }
+
+    .today-summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill-in {
+      background: var(--in-bg);
+      color: var(--in-color);
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-out {
+      background: var(--out-bg);
+      color: var(--out-color);
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c8d6d4;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
 
-    thead th {
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-bar input, .filter-bar select { flex: 1; min-width: 180px; }
+
+    .table-wrap { overflow-x: auto; max-height: 460px; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap-sm { overflow-x: auto; max-height: 300px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
       position: sticky;
       top: 0;
       background: var(--primary);
       color: #fff;
       text-align: left;
       padding: 10px 12px;
-      white-space: nowrap;
-      z-index: 1;
+      z-index: 2;
     }
-
-    tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tbody tr:hover { background: #f9fafb; }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
+    td { padding: 9px 12px; border-bottom: 1px solid #edf2f1; }
+    tr:nth-child(even) td { background: #f8fbfa; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge-sec {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-in {
+      background: var(--in-bg);
+      color: var(--in-color);
+      padding: 2px 8px;
+      border-radius: 12px;
       font-size: 11px;
       font-weight: 700;
-      background: #d1fae5;
-      color: #065f46;
-      white-space: nowrap;
     }
-
-    .awal-input {
-      width: 82px;
-      padding: 5px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      text-align: right;
-      font-size: 13px;
-    }
-
-    .num-in { color: var(--in-color); font-weight: 700; text-align: right; }
-    .num-out { color: var(--out-color); font-weight: 700; text-align: right; }
-    .num-awal { text-align: right; }
-    .num-akhir {
-      text-align: right;
+    .badge-out {
+      background: var(--out-bg);
+      color: var(--out-color);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
       font-weight: 700;
-      background: var(--akhir-bg);
-      color: var(--akhir-color);
-      border-radius: 6px;
+    }
+    .zero-stock { background: var(--warn-bg); color: var(--warn-text); font-weight: 700; border-radius: 6px; padding: 2px 6px; }
+    .awal-input { width: 78px; padding: 4px 6px; text-align: right; font-size: 12px; }
+    .empty-row { text-align: center; color: var(--muted); padding: 18px; }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
     }
 
     .status-msg {
-      margin-top: 8px;
+      margin-top: 10px;
       font-size: 12px;
-      min-height: 18px;
-      color: var(--primary-dark);
-      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .status-ok { display: block; background: #e6f6f0; color: #0b6e4f; }
+    .status-err { display: block; background: #fdecec; color: #a82020; }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 12px;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <div class="watermark-layer" aria-hidden="true">
+  <div class="watermark-overlay" aria-hidden="true">
     <div class="watermark-text">ramdanu fadillah fe32</div>
     <div class="watermark-text">ramdanu fadillah fe32</div>
     <div class="watermark-text">ramdanu fadillah fe32</div>
@@ -217,348 +343,566 @@
     <div class="watermark-text">ramdanu fadillah fe32</div>
   </div>
 
-  <div class="container">
-    <div class="header-card">
-      <div>
-        <h1 id="cabangTitle">88SEOUL LIVINGWORLD ALAMSUTERA</h1>
-        <div class="meta">
-          <span id="periodeText">Periode : Desember 2026</span> •
-          Update: <span id="updatedAtText">-</span>
+  <!-- FORM LOGIN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo-wrap">
+          <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
         </div>
+        <h2>LOGIN INVENTORY</h2>
+        <p>88SEOUL LIVINGWORLD ALAMSUTERA</p>
       </div>
-      <button class="btn btn-secondary" onclick="loadDashboard()">Refresh Data</button>
-    </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <h2>Input Transaksi IN / OUT</h2>
-        <form id="trxForm" onsubmit="handleSimpanTransaksi(event)">
+      <div class="login-body">
+        <div id="loginError" class="login-error"></div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
           <div class="form-group">
-            <label for="trxTipe">Jenis Transaksi</label>
-            <select id="trxTipe" required>
-              <option value="MASUK">IN (Barang Masuk)</option>
-              <option value="KELUAR">OUT (Barang Keluar)</option>
-            </select>
+            <label for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" placeholder="Masukkan username" required autocomplete="off" />
           </div>
           <div class="form-group">
-            <label for="trxTanggal">Tanggal</label>
-            <input type="date" id="trxTanggal" required />
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Masukkan password" required />
           </div>
-          <div class="form-group">
-            <label for="trxItem">Nama Item</label>
-            <select id="trxItem" required>
-              <option value="">-- Pilih Item --</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="trxJumlah">Jumlah</label>
-            <input type="number" step="any" min="0.01" id="trxJumlah" placeholder="Contoh: 5" required />
-          </div>
-          <div class="form-group">
-            <label for="trxKeterangan">Keterangan</label>
-            <input type="text" id="trxKeterangan" placeholder="Opsional" />
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnSimpanTrx" style="width:100%;">
-            Simpan Transaksi
-          </button>
-          <div class="status-msg" id="trxStatus"></div>
+          <button type="submit" class="btn-primary" id="btnLogin" style="width: 100%; margin-top: 6px;">Masuk ke Dashboard</button>
         </form>
       </div>
+    </div>
+  </div>
 
+  <!-- DASHBOARD STOK -->
+  <div id="dashboardScreen">
+    <div class="container">
+      <header>
+        <div class="brand-header-left">
+          <div class="header-logo-wrap">
+            <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
+          </div>
+          <div>
+            <h1 id="titleCabang">LAPORAN STOCK BARANG - 88SEOUL LIVINGWORLD ALAMSUTERA</h1>
+            <p id="titlePeriode">Periode : Desember 2026 • Terhubung Real-Time ke Google Sheets</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="user-badge" id="userInfoBadge">User</span>
+          <span class="sync-badge" id="lastSync">Memuat data...</span>
+          <button class="btn-refresh" onclick="loadRealtimeData()">↻ Sync Sekarang</button>
+          <button class="btn-logout" onclick="handleLogout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Item Terdaftar</div>
+          <div class="kpi-value" id="kpiTotalItem">0</div>
+          <div class="kpi-sub">Hot, Veggie & Cold</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Item Aktif Bergerak</div>
+          <div class="kpi-value" id="kpiItemAktif">0</div>
+          <div class="kpi-sub">Memiliki transaksi IN / OUT</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transaksi Masuk</div>
+          <div class="kpi-value" id="kpiTrxMasuk" style="color: var(--in-color);">0</div>
+          <div class="kpi-sub">Baris log Barang Masuk</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transaksi Keluar</div>
+          <div class="kpi-value" id="kpiTrxKeluar" style="color: var(--out-color);">0</div>
+          <div class="kpi-sub">Baris log Barang Keluar</div>
+        </div>
+      </div>
+
+      <!-- REKAP BARANG MASUK & KELUAR HARI INI (REAL-TIME) -->
       <div class="card">
-        <h2>Rekap Stok Barang</h2>
-        <div class="toolbar">
-          <input type="text" id="searchInput" placeholder="Cari nama item..." oninput="renderAll()" />
-          <select id="sectionFilter" onchange="renderAll()">
-            <option value="">Semua Section</option>
-            <option value="SECTION HOT">SECTION HOT</option>
-            <option value="SECTION VEGGIE">SECTION VEGGIE</option>
-            <option value="SECTION COLD">SECTION COLD</option>
-            <option value="LAINNYA">LAINNYA</option>
+        <div class="card-header-row">
+          <div class="card-title" id="todayRekapTitle">Rekap Barang Masuk &amp; Keluar Hari Ini (Real-Time)</div>
+          <div class="today-summary-pills">
+            <span class="pill-in" id="todayInSummary">IN Hari Ini: 0 item (0)</span>
+            <span class="pill-out" id="todayOutSummary">OUT Hari Ini: 0 item (0)</span>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="todaySearchInput" placeholder="Cari item masuk/keluar hari ini..." oninput="renderTodayRekap()" />
+          <select id="todayTypeFilter" onchange="renderTodayRekap()">
+            <option value="ALL">Semua (Masuk &amp; Keluar)</option>
+            <option value="IN">Hanya Barang Masuk (IN)</option>
+            <option value="OUT">Hanya Barang Keluar (OUT)</option>
           </select>
         </div>
-
-        <div class="table-wrap">
+        <div class="table-wrap-sm">
           <table>
             <thead>
               <tr>
+                <th>Status</th>
                 <th>Nama Item</th>
-                <th>Section</th>
                 <th>UoM</th>
-                <th style="text-align:right;">Awal</th>
-                <th style="text-align:right;">IN</th>
-                <th style="text-align:right;">OUT</th>
-                <th style="text-align:right;">Akhir</th>
-              </tr>
-            </thead>
-            <tbody id="rekapBody">
-              <tr><td colspan="7" style="text-align:center; padding:18px;">Memuat data...</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="status-msg" id="rekapStatus"></div>
-      </div>
-    </div>
-
-    <div class="history-grid">
-      <div class="card">
-        <h2>Barang Masuk (IN)</h2>
-        <div class="table-wrap" style="max-height:260px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Tanggal</th>
-                <th>Nama Item</th>
-                <th style="text-align:right;">Jumlah</th>
-                <th>UoM</th>
+                <th class="num">IN Hari Ini</th>
+                <th class="num">OUT Hari Ini</th>
                 <th>Keterangan</th>
               </tr>
             </thead>
-            <tbody id="masukBody">
-              <tr><td colspan="5" style="text-align:center; padding:14px;">Memuat data...</td></tr>
-            </tbody>
+            <tbody id="todayRekapBody"></tbody>
           </table>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Barang Keluar (OUT)</h2>
-        <div class="table-wrap" style="max-height:260px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Tanggal</th>
-                <th>Nama Item</th>
-                <th style="text-align:right;">Jumlah</th>
-                <th>UoM</th>
-                <th>Keterangan</th>
-              </tr>
-            </thead>
-            <tbody id="keluarBody">
-              <tr><td colspan="5" style="text-align:center; padding:14px;">Memuat data...</td></tr>
-            </tbody>
-          </table>
+      <div class="main-grid">
+        <div class="card">
+          <div class="card-title">Input Transaksi Real-Time</div>
+          <form id="trxForm" onsubmit="handleSubmitTrx(event)">
+            <div class="form-group">
+              <label for="tipeTrx">Jenis Transaksi</label>
+              <select id="tipeTrx" required>
+                <option value="MASUK">Barang Masuk (IN)</option>
+                <option value="KELUAR">Barang Keluar (OUT)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tanggalTrx">Tanggal</label>
+              <input type="date" id="tanggalTrx" required />
+            </div>
+            <div class="form-group">
+              <label for="itemTrx">Nama Item</label>
+              <select id="itemTrx" required></select>
+            </div>
+            <div class="form-group">
+              <label for="jumlahTrx">Jumlah</label>
+              <input type="number" id="jumlahTrx" step="any" min="0.01" placeholder="Contoh: 10" required />
+            </div>
+            <div class="form-group">
+              <label for="ketTrx">Keterangan</label>
+              <input type="text" id="ketTrx" placeholder="Contoh: Penerimaan supplier / Pemakaian kitchen" />
+            </div>
+            <button type="submit" class="btn-primary" id="btnSimpanTrx" style="width: 100%;">Simpan ke Spreadsheet</button>
+            <div id="formStatus" class="status-msg"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Rekap Stok Otomatis (Awal + IN − OUT)</div>
+          <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="Cari nama item..." oninput="renderRekapTable()" />
+            <select id="sectionFilter" onchange="renderRekapTable()">
+              <option value="ALL">Semua Section</option>
+              <option value="SECTION HOT">SECTION HOT</option>
+              <option value="SECTION VEGGIE">SECTION VEGGIE</option>
+              <option value="SECTION COLD">SECTION COLD</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Item</th>
+                  <th>Section</th>
+                  <th>UoM</th>
+                  <th class="num">Awal</th>
+                  <th class="num">IN</th>
+                  <th class="num">OUT</th>
+                  <th class="num">Akhir</th>
+                </tr>
+              </thead>
+              <tbody id="rekapBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <div class="card-title">Perbandingan IN vs OUT (Item Aktif)</div>
+          <canvas id="movementChart" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Jumlah Item per Section</div>
+          <canvas id="sectionChart" height="160"></canvas>
+        </div>
+      </div>
+
+      <footer>ramdanu fadillah fe32</footer>
     </div>
   </div>
 
   <script>
-    
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
+    // GANTI DENGAN URL /exec WEB APP APPS SCRIPT ANDA
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
 
-    let dashboardData = {
-      items: [],
-      rekap: [],
-      barangMasuk: [],
-      barangKeluar: []
-    };
+    const SESSION_KEY = '88seoul_logged_user';
+    let stateData = { todayDate: '', items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
+    let movementChartInstance = null;
+    let sectionChartInstance = null;
+    let autoSyncTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('trxTanggal').value = new Date().toISOString().slice(0, 10);
-      loadDashboard();
+      document.getElementById('tanggalTrx').value = getLocalTodayStr();
+
+      const savedUser = sessionStorage.getItem(SESSION_KEY);
+      if (savedUser) {
+        showDashboard(JSON.parse(savedUser));
+      }
     });
 
-    function buildUrl(params) {
-      const u = new URL(WEB_APP_URL);
-      Object.keys(params || {}).forEach(k => {
-        if (params[k] !== undefined && params[k] !== null && String(params[k]) !== '') {
-          u.searchParams.set(k, params[k]);
-        }
-      });
-      u.searchParams.set('_t', Date.now());
-      return u.toString();
+    function getLocalTodayStr() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
     }
 
-    async function loadDashboard() {
-      const rekapStatus = document.getElementById('rekapStatus');
-      rekapStatus.textContent = 'Memuat data...';
+    async function callApiPost(payloadObj) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payloadObj)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('btnLogin');
+      const errBox = document.getElementById('loginError');
+
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa akun...';
 
       try {
-        const res = await fetch(buildUrl({}), { cache: 'no-store' });
-        const json = await res.json();
-        if (!json.success) {
-          rekapStatus.textContent = json.message || 'Gagal memuat data.';
-          return;
+        const res = await callApiPost({
+          action: 'login',
+          username: username,
+          password: password
+        });
+
+        if (res && res.success) {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(res.user));
+          showDashboard(res.user);
+        } else {
+          errBox.textContent = (res && res.message) ? res.message : 'Login gagal.';
+          errBox.style.display = 'block';
         }
-        applyDashboardData(json.data);
-        rekapStatus.textContent = '';
       } catch (err) {
-        rekapStatus.textContent = 'Gagal terhubung: ' + err.message;
+        errBox.textContent = 'Gagal terhubung ke server: ' + err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Dashboard';
       }
     }
 
-    function applyDashboardData(data) {
-      dashboardData = data || { items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
-      document.getElementById('cabangTitle').textContent = data.cabang || '88SEOUL LIVINGWORLD ALAMSUTERA';
-      document.getElementById('periodeText').textContent = data.periode || 'Periode : Desember 2026';
-      document.getElementById('updatedAtText').textContent = data.updatedAt || '-';
-      populateItemSelect(dashboardData.rekap || [], dashboardData.items || []);
-      renderAll();
+    function showDashboard(user) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboardScreen').style.display = 'block';
+      document.getElementById('userInfoBadge').textContent = `${user.name} (${user.role})`;
+
+      loadRealtimeData();
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => loadRealtimeData(true), 30000);
     }
 
-    function populateItemSelect(rekapList, itemList) {
-      const select = document.getElementById('trxItem');
-      const currentVal = select.value;
-      const names = [];
-      const seen = new Set();
+    function handleLogout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      document.getElementById('loginForm').reset();
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
 
-      rekapList.forEach(r => {
-        const n = String(r.namaItem || '').trim();
-        if (n && !seen.has(n.toLowerCase())) {
-          seen.add(n.toLowerCase());
-          names.push(n);
-        }
-      });
-
-      itemList.forEach(it => {
-        const n = String(it.nama || '').trim();
-        if (n && !seen.has(n.toLowerCase())) {
-          seen.add(n.toLowerCase());
-          names.push(n);
-        }
-      });
-
-      select.innerHTML = '<option value="">-- Pilih Item --</option>' +
-        names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-
-      if (currentVal && seen.has(currentVal.toLowerCase())) {
-        select.value = currentVal;
+    async function loadRealtimeData(silent = false) {
+      if (!silent) {
+        document.getElementById('lastSync').textContent = 'Menyinkronkan...';
       }
-    }
 
-    function formatAbsNumber(num) {
-      return Math.abs(Number(num) || 0).toLocaleString('id-ID');
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+
+        if (!json.success || !json.data) {
+          throw new Error(json.message || 'Data tidak valid');
+        }
+
+        stateData = json.data;
+        renderAll();
+      } catch (err) {
+        document.getElementById('lastSync').textContent = 'Offline/Fallback: ' + err.message;
+      }
     }
 
     function renderAll() {
+      if (stateData.cabang) document.getElementById('titleCabang').textContent = 'LAPORAN STOCK BARANG - ' + stateData.cabang;
+      if (stateData.periode) document.getElementById('titlePeriode').textContent = stateData.periode + ' • Terhubung Real-Time ke Google Sheets';
+      document.getElementById('lastSync').textContent = 'Update: ' + stateData.updatedAt;
+
+      const totalItem = stateData.rekap.length;
+      const aktifItem = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0).length;
+
+      document.getElementById('kpiTotalItem').textContent = totalItem;
+      document.getElementById('kpiItemAktif').textContent = aktifItem;
+      document.getElementById('kpiTrxMasuk').textContent = stateData.barangMasuk.length;
+      document.getElementById('kpiTrxKeluar').textContent = stateData.barangKeluar.length;
+
+      populateItemDropdown();
+      renderTodayRekap();
       renderRekapTable();
-      renderTransaksiList('masukBody', dashboardData.barangMasuk || [], 'Belum ada barang masuk.');
-      renderTransaksiList('keluarBody', dashboardData.barangKeluar || [], 'Belum ada barang keluar.');
+      renderCharts();
     }
 
-    function renderRekapTable() {
-      const tbody = document.getElementById('rekapBody');
-      const keyword = String(document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const secFilter = String(document.getElementById('sectionFilter').value || '').trim();
+    function getTodayRekapItems() {
+      const targetDate = stateData.todayDate || getLocalTodayStr();
+      const map = {};
 
-      const rows = (dashboardData.rekap || []).filter(item => {
-        const matchName = !keyword || String(item.namaItem || '').toLowerCase().includes(keyword);
-        const matchSec = !secFilter || String(item.section || '') === secFilter;
-        return matchName && matchSec;
+      const masukToday = (stateData.barangMasuk || []).filter(m => String(m.tanggal || '').slice(0, 10) === targetDate);
+      const keluarToday = (stateData.barangKeluar || []).filter(k => String(k.tanggal || '').slice(0, 10) === targetDate);
+
+      masukToday.forEach(m => {
+        const key = (m.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: m.namaItem,
+            uom: m.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].inQty += Number(m.jumlah) || 0;
+        if (m.uom && !map[key].uom) map[key].uom = m.uom;
+        if (m.keterangan) map[key].notes.push(`IN: ${m.keterangan}`);
       });
 
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">Tidak ada item yang cocok.</td></tr>';
-        return;
-      }
+      keluarToday.forEach(k => {
+        const key = (k.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: k.namaItem,
+            uom: k.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].outQty += Number(k.jumlah) || 0;
+        if (k.uom && !map[key].uom) map[key].uom = k.uom;
+        if (k.keterangan) map[key].notes.push(`OUT: ${k.keterangan}`);
+      });
 
-      tbody.innerHTML = rows.map(item => `
-        <tr>
-          <td><strong>${escapeHtml(item.namaItem)}</strong></td>
-          <td><span class="badge">${escapeHtml(item.section || 'LAINNYA')}</span></td>
-          <td>${escapeHtml(item.uom || '-')}</td>
-          <td class="num-awal">
-            <input
-              type="number"
-              step="any"
-              class="awal-input"
-              value="${Number(item.awal) || 0}"
-              onchange="handleUpdateAwal(${item.rowNumber}, this.value, '${escapeJs(item.namaItem)}')"
-            />
-          </td>
-          <td class="num-in">${formatAbsNumber(item.masuk)}</td>
-          <td class="num-out">${formatAbsNumber(item.keluar)}</td>
-          <td class="num-akhir">${formatAbsNumber(item.akhir)}</td>
-        </tr>
-      `).join('');
+      const list = Object.values(map).map(item => {
+        if (!item.uom) {
+          const found = (stateData.rekap || []).find(r => r.namaItem.toLowerCase() === item.namaItem.toLowerCase());
+          if (found && found.uom) item.uom = found.uom;
+        }
+        return {
+          ...item,
+          keteranganGabungan: Array.from(new Set(item.notes)).join(' | ')
+        };
+      });
+
+      return { targetDate, list };
     }
 
-    function renderTransaksiList(tbodyId, rows, emptyText) {
-      const tbody = document.getElementById(tbodyId);
-      const keyword = String(document.getElementById('searchInput').value || '').trim().toLowerCase();
+    function renderTodayRekap() {
+      const { targetDate, list } = getTodayRekapItems();
+      const q = (document.getElementById('todaySearchInput').value || '').toLowerCase().trim();
+      const typeFilter = document.getElementById('todayTypeFilter').value;
+      const tbody = document.getElementById('todayRekapBody');
 
-      const filtered = (rows || []).filter(r => {
-        return !keyword || String(r.namaItem || '').toLowerCase().includes(keyword);
+      document.getElementById('todayRekapTitle').textContent =
+        `Rekap Barang Masuk & Keluar Hari Ini (${targetDate}) • Real-Time`;
+
+      const inItems = list.filter(x => x.inQty > 0);
+      const outItems = list.filter(x => x.outQty > 0);
+      const totalInQty = inItems.reduce((sum, x) => sum + x.inQty, 0);
+      const totalOutQty = outItems.reduce((sum, x) => sum + x.outQty, 0);
+
+      document.getElementById('todayInSummary').textContent =
+        `IN Hari Ini: ${inItems.length} item (${formatNum(totalInQty)})`;
+      document.getElementById('todayOutSummary').textContent =
+        `OUT Hari Ini: ${outItems.length} item (${formatNum(totalOutQty)})`;
+
+      const filtered = list.filter(item => {
+        const matchName = !q || item.namaItem.toLowerCase().includes(q) || item.keteranganGabungan.toLowerCase().includes(q);
+        if (!matchName) return false;
+        if (typeFilter === 'IN') return item.inQty > 0;
+        if (typeFilter === 'OUT') return item.outQty > 0;
+        return true;
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px;">${escapeHtml(emptyText)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Belum ada barang masuk atau keluar pada tanggal ${escapeHtml(targetDate)}.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(r => `
-        <tr>
-          <td>${escapeHtml(r.tanggal || '-')}</td>
-          <td><strong>${escapeHtml(r.namaItem || '-')}</strong></td>
-          <td style="text-align:right; font-weight:700;">${formatAbsNumber(r.jumlah)}</td>
-          <td>${escapeHtml(r.uom || '-')}</td>
-          <td>${escapeHtml(r.keterangan || '-')}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = filtered.map(item => {
+        let statusBadge = '';
+        if (item.inQty > 0 && item.outQty > 0) {
+          statusBadge = '<span class="badge-in">IN</span> <span class="badge-out">OUT</span>';
+        } else if (item.inQty > 0) {
+          statusBadge = '<span class="badge-in">MASUK (IN)</span>';
+        } else {
+          statusBadge = '<span class="badge-out">KELUAR (OUT)</span>';
+        }
+
+        return `
+          <tr>
+            <td>${statusBadge}</td>
+            <td><strong>${escapeHtml(item.namaItem)}</strong></td>
+            <td>${escapeHtml(item.uom)}</td>
+            <td class="num" style="color: var(--in-color); font-weight: 700;">${item.inQty > 0 ? formatNum(item.inQty) : '-'}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 700;">${item.outQty > 0 ? formatNum(item.outQty) : '-'}</td>
+            <td>${escapeHtml(item.keteranganGabungan || '-')}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function handleSimpanTransaksi(e) {
-      e.preventDefault();
-      const statusEl = document.getElementById('trxStatus');
-      const btn = document.getElementById('btnSimpanTrx');
+    function populateItemDropdown() {
+      const select = document.getElementById('itemTrx');
+      const prevVal = select.value;
+      const list = stateData.items.length > 0 ? stateData.items : stateData.rekap.map(r => ({ nama: r.namaItem, uom: r.uom }));
 
+      select.innerHTML = '<option value="">-- Pilih Nama Item --</option>' + list.map(item => {
+        const label = item.uom ? `${item.nama} (${item.uom})` : item.nama;
+        return `<option value="${escapeHtml(item.nama)}">${escapeHtml(label)}</option>`;
+      }).join('');
+
+      if (prevVal) select.value = prevVal;
+    }
+
+    function renderRekapTable() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sec = document.getElementById('sectionFilter').value;
+      const tbody = document.getElementById('rekapBody');
+
+      const filtered = stateData.rekap.filter(r => {
+        const matchSec = sec === 'ALL' || r.section === sec;
+        const matchName = !q || r.namaItem.toLowerCase().includes(q);
+        return matchSec && matchName;
+      });
+
+      tbody.innerHTML = filtered.map(r => {
+        const akhirClass = r.akhir <= 0 ? 'zero-stock' : '';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.namaItem)}</strong></td>
+            <td><span class="badge-sec">${escapeHtml(r.section.replace('SECTION ', ''))}</span></td>
+            <td>${escapeHtml(r.uom)}</td>
+            <td class="num">
+              <input class="awal-input" type="number" step="any" value="${r.awal}"
+                onchange="handleAwalChange(${r.rowNumber}, this.value)" title="Ubah stok awal" />
+            </td>
+            <td class="num" style="color: var(--in-color); font-weight: 600;">${formatNum(r.masuk)}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 600;">${formatNum(r.keluar)}</td>
+            <td class="num"><span class="${akhirClass}">${formatNum(r.akhir)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleSubmitTrx(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSimpanTrx');
+      const statusEl = document.getElementById('formStatus');
       btn.disabled = true;
-      statusEl.textContent = 'Menyimpan...';
+      btn.textContent = 'Menyimpan...';
+      statusEl.className = 'status-msg';
+      statusEl.style.display = 'none';
+
+      const payload = {
+        tipe: document.getElementById('tipeTrx').value,
+        tanggal: document.getElementById('tanggalTrx').value,
+        namaItem: document.getElementById('itemTrx').value,
+        jumlah: document.getElementById('jumlahTrx').value,
+        keterangan: document.getElementById('ketTrx').value
+      };
 
       try {
-        const url = buildUrl({
+        const res = await callApiPost({
           action: 'simpanTransaksi',
-          tipe: document.getElementById('trxTipe').value,
-          tanggal: document.getElementById('trxTanggal').value,
-          namaItem: document.getElementById('trxItem').value,
-          jumlah: document.getElementById('trxJumlah').value,
-          keterangan: document.getElementById('trxKeterangan').value
+          payload: payload
         });
 
-        const res = await fetch(url, { cache: 'no-store' });
-        const json = await res.json();
+        if (!res.success) throw new Error(res.message || 'Gagal menyimpan transaksi.');
 
-        if (!json.success) {
-          statusEl.textContent = json.message || 'Gagal menyimpan.';
-        } else {
-          statusEl.textContent = json.message || 'Tersimpan.';
-          document.getElementById('trxJumlah').value = '';
-          document.getElementById('trxKeterangan').value = '';
-          if (json.data) applyDashboardData(json.data);
-          else await loadDashboard();
-        }
+        stateData = res.data;
+        renderAll();
+        document.getElementById('jumlahTrx').value = '';
+        document.getElementById('ketTrx').value = '';
+        statusEl.className = 'status-msg status-ok';
+        statusEl.textContent = res.message;
       } catch (err) {
-        statusEl.textContent = 'Error: ' + err.message;
+        statusEl.className = 'status-msg status-err';
+        statusEl.textContent = err.message;
       } finally {
         btn.disabled = false;
+        btn.textContent = 'Simpan ke Spreadsheet';
       }
     }
 
-    async function handleUpdateAwal(rowNumber, nilaiAwal, namaItem) {
-      const rekapStatus = document.getElementById('rekapStatus');
-      rekapStatus.textContent = 'Menyimpan stok awal...';
-
+    async function handleAwalChange(rowNumber, val) {
       try {
-        const url = buildUrl({
+        const res = await callApiPost({
           action: 'updateStokAwal',
           rowNumber: rowNumber,
-          nilaiAwal: nilaiAwal,
-          namaItem: namaItem
+          nilaiAwal: val
         });
 
-        const res = await fetch(url, { cache: 'no-store' });
-        const json = await res.json();
+        if (!res.success) throw new Error(res.message || 'Gagal update stok awal.');
 
-        if (!json.success) {
-          rekapStatus.textContent = json.message || 'Gagal update.';
-        } else {
-          rekapStatus.textContent = json.message || 'Stok awal tersimpan.';
-          if (json.data) applyDashboardData(json.data);
-        }
+        stateData = res.data;
+        renderAll();
       } catch (err) {
-        rekapStatus.textContent = 'Error: ' + err.message;
+        alert('Gagal update stok awal: ' + err.message);
       }
+    }
+
+    function renderCharts() {
+      const aktif = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0);
+      const labels = aktif.map(r => r.namaItem);
+      const inVals = aktif.map(r => r.masuk);
+      const outVals = aktif.map(r => r.keluar);
+
+      if (movementChartInstance) movementChartInstance.destroy();
+      movementChartInstance = new Chart(document.getElementById('movementChart'), {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Belum ada transaksi'],
+          datasets: [
+            { label: 'IN (Masuk)', data: inVals.length ? inVals : [0], backgroundColor: '#0e8a64' },
+            { label: 'OUT (Keluar)', data: outVals.length ? outVals : [0], backgroundColor: '#d9534f' }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+
+      const secCounts = ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'].map(
+        s => stateData.rekap.filter(r => r.section === s).length
+      );
+
+      if (sectionChartInstance) sectionChartInstance.destroy();
+      sectionChartInstance = new Chart(document.getElementById('sectionChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD'],
+          datasets: [{
+            data: secCounts,
+            backgroundColor: ['#006a64', '#38a397', '#9ad3cc']
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString('id-ID');
     }
 
     function escapeHtml(str) {
@@ -567,10 +911,6 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function escapeJs(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
   </script>
 </body>
