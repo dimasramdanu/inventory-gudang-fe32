@@ -15,7 +15,9 @@
       --muted: #5c6f6d;
       --border: #dfe8e6;
       --in-color: #0e8a64;
+      --in-bg: #e6f6f0;
       --out-color: #d9534f;
+      --out-bg: #fdecec;
       --warn-bg: #fff6e5;
       --warn-text: #9a5b00;
     }
@@ -202,8 +204,40 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 18px;
+      margin-bottom: 18px;
     }
-    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--primary); }
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+    .card-header-row .card-title { margin-bottom: 0; }
+
+    .today-summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill-in {
+      background: var(--in-bg);
+      color: var(--in-color);
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-out {
+      background: var(--out-bg);
+      color: var(--out-color);
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
 
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
@@ -226,6 +260,7 @@
     .filter-bar input, .filter-bar select { flex: 1; min-width: 180px; }
 
     .table-wrap { overflow-x: auto; max-height: 460px; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap-sm { overflow-x: auto; max-height: 300px; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
       position: sticky;
@@ -247,8 +282,25 @@
       font-size: 11px;
       font-weight: 600;
     }
+    .badge-in {
+      background: var(--in-bg);
+      color: var(--in-color);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-out {
+      background: var(--out-bg);
+      color: var(--out-color);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
     .zero-stock { background: var(--warn-bg); color: var(--warn-text); font-weight: 700; border-radius: 6px; padding: 2px 6px; }
     .awal-input { width: 78px; padding: 4px 6px; text-align: right; font-size: 12px; }
+    .empty-row { text-align: center; color: var(--muted); padding: 18px; }
 
     .chart-grid {
       display: grid;
@@ -362,6 +414,40 @@
         </div>
       </div>
 
+      <!-- REKAP BARANG MASUK & KELUAR HARI INI (REAL-TIME) -->
+      <div class="card">
+        <div class="card-header-row">
+          <div class="card-title" id="todayRekapTitle">Rekap Barang Masuk &amp; Keluar Hari Ini (Real-Time)</div>
+          <div class="today-summary-pills">
+            <span class="pill-in" id="todayInSummary">IN Hari Ini: 0 item (0)</span>
+            <span class="pill-out" id="todayOutSummary">OUT Hari Ini: 0 item (0)</span>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="todaySearchInput" placeholder="Cari item masuk/keluar hari ini..." oninput="renderTodayRekap()" />
+          <select id="todayTypeFilter" onchange="renderTodayRekap()">
+            <option value="ALL">Semua (Masuk &amp; Keluar)</option>
+            <option value="IN">Hanya Barang Masuk (IN)</option>
+            <option value="OUT">Hanya Barang Keluar (OUT)</option>
+          </select>
+        </div>
+        <div class="table-wrap-sm">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Nama Item</th>
+                <th>UoM</th>
+                <th class="num">IN Hari Ini</th>
+                <th class="num">OUT Hari Ini</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="todayRekapBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="main-grid">
         <div class="card">
           <div class="card-title">Input Transaksi Real-Time</div>
@@ -440,23 +526,31 @@
   </div>
 
   <script>
-
+    
     const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
 
     const SESSION_KEY = '88seoul_logged_user';
-    let stateData = { items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
+    let stateData = { todayDate: '', items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
     let movementChartInstance = null;
     let sectionChartInstance = null;
     let autoSyncTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('tanggalTrx').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('tanggalTrx').value = getLocalTodayStr();
 
       const savedUser = sessionStorage.getItem(SESSION_KEY);
       if (savedUser) {
         showDashboard(JSON.parse(savedUser));
       }
     });
+
+    function getLocalTodayStr() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
 
     async function callApiPost(payloadObj) {
       const res = await fetch(API_URL, {
@@ -555,8 +649,119 @@
       document.getElementById('kpiTrxKeluar').textContent = stateData.barangKeluar.length;
 
       populateItemDropdown();
+      renderTodayRekap();
       renderRekapTable();
       renderCharts();
+    }
+
+    function getTodayRekapItems() {
+      const targetDate = stateData.todayDate || getLocalTodayStr();
+      const map = {};
+
+      const masukToday = (stateData.barangMasuk || []).filter(m => String(m.tanggal || '').slice(0, 10) === targetDate);
+      const keluarToday = (stateData.barangKeluar || []).filter(k => String(k.tanggal || '').slice(0, 10) === targetDate);
+
+      masukToday.forEach(m => {
+        const key = (m.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: m.namaItem,
+            uom: m.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].inQty += Number(m.jumlah) || 0;
+        if (m.uom && !map[key].uom) map[key].uom = m.uom;
+        if (m.keterangan) map[key].notes.push(`IN: ${m.keterangan}`);
+      });
+
+      keluarToday.forEach(k => {
+        const key = (k.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: k.namaItem,
+            uom: k.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].outQty += Number(k.jumlah) || 0;
+        if (k.uom && !map[key].uom) map[key].uom = k.uom;
+        if (k.keterangan) map[key].notes.push(`OUT: ${k.keterangan}`);
+      });
+
+      const list = Object.values(map).map(item => {
+        if (!item.uom) {
+          const found = (stateData.rekap || []).find(r => r.namaItem.toLowerCase() === item.namaItem.toLowerCase());
+          if (found && found.uom) item.uom = found.uom;
+        }
+        return {
+          ...item,
+          keteranganGabungan: Array.from(new Set(item.notes)).join(' | ')
+        };
+      });
+
+      return { targetDate, list };
+    }
+
+    function renderTodayRekap() {
+      const { targetDate, list } = getTodayRekapItems();
+      const q = (document.getElementById('todaySearchInput').value || '').toLowerCase().trim();
+      const typeFilter = document.getElementById('todayTypeFilter').value;
+      const tbody = document.getElementById('todayRekapBody');
+
+      document.getElementById('todayRekapTitle').textContent =
+        `Rekap Barang Masuk & Keluar Hari Ini (${targetDate}) • Real-Time`;
+
+      const inItems = list.filter(x => x.inQty > 0);
+      const outItems = list.filter(x => x.outQty > 0);
+      const totalInQty = inItems.reduce((sum, x) => sum + x.inQty, 0);
+      const totalOutQty = outItems.reduce((sum, x) => sum + x.outQty, 0);
+
+      document.getElementById('todayInSummary').textContent =
+        `IN Hari Ini: ${inItems.length} item (${formatNum(totalInQty)})`;
+      document.getElementById('todayOutSummary').textContent =
+        `OUT Hari Ini: ${outItems.length} item (${formatNum(totalOutQty)})`;
+
+      const filtered = list.filter(item => {
+        const matchName = !q || item.namaItem.toLowerCase().includes(q) || item.keteranganGabungan.toLowerCase().includes(q);
+        if (!matchName) return false;
+        if (typeFilter === 'IN') return item.inQty > 0;
+        if (typeFilter === 'OUT') return item.outQty > 0;
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Belum ada barang masuk atau keluar pada tanggal ${escapeHtml(targetDate)}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        let statusBadge = '';
+        if (item.inQty > 0 && item.outQty > 0) {
+          statusBadge = '<span class="badge-in">IN</span> <span class="badge-out">OUT</span>';
+        } else if (item.inQty > 0) {
+          statusBadge = '<span class="badge-in">MASUK (IN)</span>';
+        } else {
+          statusBadge = '<span class="badge-out">KELUAR (OUT)</span>';
+        }
+
+        return `
+          <tr>
+            <td>${statusBadge}</td>
+            <td><strong>${escapeHtml(item.namaItem)}</strong></td>
+            <td>${escapeHtml(item.uom)}</td>
+            <td class="num" style="color: var(--in-color); font-weight: 700;">${item.inQty > 0 ? formatNum(item.inQty) : '-'}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 700;">${item.outQty > 0 ? formatNum(item.outQty) : '-'}</td>
+            <td>${escapeHtml(item.keteranganGabungan || '-')}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function populateItemDropdown() {
