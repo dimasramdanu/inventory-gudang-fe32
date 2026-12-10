@@ -48,7 +48,6 @@
       user-select: none;
     }
 
-    /* LOGO STYLING */
     .login-logo-wrap {
       background: #f5f5f5;
       border-radius: 10px;
@@ -88,7 +87,6 @@
       object-fit: contain;
     }
 
-    /* HALAMAN LOGIN */
     #loginScreen {
       min-height: 100vh;
       display: flex;
@@ -128,7 +126,6 @@
       font-weight: 600;
     }
 
-    /* DASHBOARD UTAMA */
     #dashboardScreen { display: none; }
     .container { max-width: 1280px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
 
@@ -360,3 +357,607 @@
     <div class="watermark-text">ramdanu fadillah fe32</div>
     <div class="watermark-text">ramdanu fadillah fe32</div>
     <div class="watermark-text">ramdanu fadillah fe32</div>
+    <div class="watermark-text">ramdanu fadillah fe32</div>
+  </div>
+
+  <!-- FORM LOGIN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo-wrap">
+          <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
+        </div>
+        <h2>LOGIN INVENTORY</h2>
+        <p>88SEOUL LIVINGWORLD ALAMSUTERA</p>
+      </div>
+      <div class="login-body">
+        <div id="loginError" class="login-error"></div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" placeholder="Masukkan username" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Masukkan password" required />
+          </div>
+          <button type="submit" class="btn-primary" id="btnLogin" style="width: 100%; margin-top: 6px;">Masuk ke Dashboard</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD STOK -->
+  <div id="dashboardScreen">
+    <div class="container">
+      <header>
+        <div class="brand-header-left">
+          <div class="header-logo-wrap">
+            <img src="88seoul.jpg" alt="Logo 88 SEOUL" onerror="this.parentElement.style.display='none'" />
+          </div>
+          <div>
+            <h1 id="titleCabang">LAPORAN STOCK BARANG - 88SEOUL LIVINGWORLD ALAMSUTERA</h1>
+            <p id="titlePeriode">Periode : Desember 2026 • Terhubung Real-Time ke Google Sheets</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="user-badge" id="userInfoBadge">User</span>
+          <span class="sync-badge" id="lastSync">Memuat data...</span>
+          <button class="btn-refresh" onclick="loadRealtimeData()">↻ Sync Sekarang</button>
+          <button class="btn-logout" onclick="handleLogout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Item Terdaftar</div>
+          <div class="kpi-value" id="kpiTotalItem">0</div>
+          <div class="kpi-sub">Hot, Veggie, Cold &amp; Floor</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Item Aktif Bergerak</div>
+          <div class="kpi-value" id="kpiItemAktif">0</div>
+          <div class="kpi-sub">Memiliki transaksi IN / OUT</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transaksi Masuk</div>
+          <div class="kpi-value" id="kpiTrxMasuk" style="color: var(--in-color);">0</div>
+          <div class="kpi-sub">Baris log Barang Masuk</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transaksi Keluar</div>
+          <div class="kpi-value" id="kpiTrxKeluar" style="color: var(--out-color);">0</div>
+          <div class="kpi-sub">Baris log Barang Keluar</div>
+        </div>
+      </div>
+
+      <!-- REKAP BARANG MASUK & KELUAR HARI INI / TANGGAL PILIHAN (REAL-TIME) -->
+      <div class="card">
+        <div class="card-header-row">
+          <div class="card-title" id="todayRekapTitle">Rekap Barang Masuk &amp; Keluar Hari Ini (Real-Time)</div>
+          <div class="today-summary-pills">
+            <span class="pill-in" id="todayInSummary">IN Hari Ini: 0 item (0)</span>
+            <span class="pill-out" id="todayOutSummary">OUT Hari Ini: 0 item (0)</span>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="date-filter-wrap">
+            <input type="date" id="todayDateFilter" title="Pilih tanggal IN/OUT" onchange="renderTodayRekap()" />
+            <button type="button" class="btn-today-reset" onclick="resetToToday()">Hari Ini</button>
+          </div>
+          <input type="text" id="todaySearchInput" placeholder="Cari item masuk/keluar pada tanggal terpilih..." oninput="renderTodayRekap()" />
+          <select id="todayTypeFilter" onchange="renderTodayRekap()">
+            <option value="ALL">Semua (Masuk &amp; Keluar)</option>
+            <option value="IN">Hanya Barang Masuk (IN)</option>
+            <option value="OUT">Hanya Barang Keluar (OUT)</option>
+          </select>
+        </div>
+        <div class="table-wrap-sm">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Nama Item</th>
+                <th>UoM</th>
+                <th class="num">IN</th>
+                <th class="num">OUT</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="todayRekapBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="card">
+          <div class="card-title">Input Transaksi Real-Time</div>
+          <form id="trxForm" onsubmit="handleSubmitTrx(event)">
+            <div class="form-group">
+              <label for="tipeTrx">Jenis Transaksi</label>
+              <select id="tipeTrx" required>
+                <option value="MASUK">Barang Masuk (IN)</option>
+                <option value="KELUAR">Barang Keluar (OUT)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tanggalTrx">Tanggal</label>
+              <input type="date" id="tanggalTrx" required />
+            </div>
+            <div class="form-group">
+              <label for="itemTrx">Nama Item</label>
+              <select id="itemTrx" required></select>
+            </div>
+            <div class="form-group">
+              <label for="jumlahTrx">Jumlah</label>
+              <input type="number" id="jumlahTrx" step="any" min="0.01" placeholder="Contoh: 10" required />
+            </div>
+            <div class="form-group">
+              <label for="ketTrx">Keterangan</label>
+              <input type="text" id="ketTrx" placeholder="Contoh: Penerimaan supplier / Pemakaian kitchen" />
+            </div>
+            <button type="submit" class="btn-primary" id="btnSimpanTrx" style="width: 100%;">Simpan ke Spreadsheet</button>
+            <div id="formStatus" class="status-msg"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Rekap Stok Otomatis (Awal + IN − OUT)</div>
+          <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="Cari nama item..." oninput="renderRekapTable()" />
+            <select id="sectionFilter" onchange="renderRekapTable()">
+              <option value="ALL">Semua Section</option>
+              <option value="SECTION HOT">SECTION HOT</option>
+              <option value="SECTION VEGGIE">SECTION VEGGIE</option>
+              <option value="SECTION COLD">SECTION COLD</option>
+              <option value="SECTION FLOOR">SECTION FLOOR</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Item</th>
+                  <th>Section</th>
+                  <th>UoM</th>
+                  <th class="num">Awal</th>
+                  <th class="num">IN</th>
+                  <th class="num">OUT</th>
+                  <th class="num">Akhir</th>
+                </tr>
+              </thead>
+              <tbody id="rekapBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <div class="card-title">Perbandingan IN vs OUT (Item Aktif)</div>
+          <canvas id="movementChart" height="160"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Jumlah Item per Section</div>
+          <canvas id="sectionChart" height="160"></canvas>
+        </div>
+      </div>
+
+      <footer>ramdanu fadillah fe32</footer>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
+
+    const SESSION_KEY = '88seoul_logged_user';
+    let stateData = { todayDate: '', items: [], rekap: [], barangMasuk: [], barangKeluar: [] };
+    let movementChartInstance = null;
+    let sectionChartInstance = null;
+    let autoSyncTimer = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const todayStr = getLocalTodayStr();
+      document.getElementById('tanggalTrx').value = todayStr;
+      document.getElementById('todayDateFilter').value = todayStr;
+      document.getElementById('todayDateFilter').max = todayStr;
+
+      const savedUser = sessionStorage.getItem(SESSION_KEY);
+      if (savedUser) {
+        showDashboard(JSON.parse(savedUser));
+      }
+    });
+
+    function getLocalTodayStr() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function resetToToday() {
+      const todayStr = stateData.todayDate || getLocalTodayStr();
+      document.getElementById('todayDateFilter').value = todayStr;
+      renderTodayRekap();
+    }
+
+    async function callApiPost(payloadObj) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payloadObj)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('btnLogin');
+      const errBox = document.getElementById('loginError');
+
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa akun...';
+
+      try {
+        const res = await callApiPost({
+          action: 'login',
+          username: username,
+          password: password
+        });
+
+        if (res && res.success) {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(res.user));
+          showDashboard(res.user);
+        } else {
+          errBox.textContent = (res && res.message) ? res.message : 'Login gagal.';
+          errBox.style.display = 'block';
+        }
+      } catch (err) {
+        errBox.textContent = 'Gagal terhubung ke server: ' + err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Dashboard';
+      }
+    }
+
+    function showDashboard(user) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboardScreen').style.display = 'block';
+      document.getElementById('userInfoBadge').textContent = `${user.name} (${user.role})`;
+
+      loadRealtimeData();
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => loadRealtimeData(true), 30000);
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      document.getElementById('loginForm').reset();
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    async function loadRealtimeData(silent = false) {
+      if (!silent) {
+        document.getElementById('lastSync').textContent = 'Menyinkronkan...';
+      }
+
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+
+        if (!json.success || !json.data) {
+          throw new Error(json.message || 'Data tidak valid');
+        }
+
+        stateData = json.data;
+        const datePicker = document.getElementById('todayDateFilter');
+        const todayStr = stateData.todayDate || getLocalTodayStr();
+        datePicker.max = todayStr;
+        if (!datePicker.value) {
+          datePicker.value = todayStr;
+        }
+
+        renderAll();
+      } catch (err) {
+        document.getElementById('lastSync').textContent = 'Offline/Fallback: ' + err.message;
+      }
+    }
+
+    function renderAll() {
+      if (stateData.cabang) document.getElementById('titleCabang').textContent = 'LAPORAN STOCK BARANG - ' + stateData.cabang;
+      if (stateData.periode) document.getElementById('titlePeriode').textContent = stateData.periode + ' • Terhubung Real-Time ke Google Sheets';
+      document.getElementById('lastSync').textContent = 'Update: ' + stateData.updatedAt;
+
+      const totalItem = stateData.rekap.length;
+      const aktifItem = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0).length;
+
+      document.getElementById('kpiTotalItem').textContent = totalItem;
+      document.getElementById('kpiItemAktif').textContent = aktifItem;
+      document.getElementById('kpiTrxMasuk').textContent = stateData.barangMasuk.length;
+      document.getElementById('kpiTrxKeluar').textContent = stateData.barangKeluar.length;
+
+      populateItemDropdown();
+      renderTodayRekap();
+      renderRekapTable();
+      renderCharts();
+    }
+
+    function getTodayRekapItems() {
+      const datePickerVal = document.getElementById('todayDateFilter').value;
+      const targetDate = datePickerVal || stateData.todayDate || getLocalTodayStr();
+      const map = {};
+
+      const masukToday = (stateData.barangMasuk || []).filter(m => String(m.tanggal || '').slice(0, 10) === targetDate);
+      const keluarToday = (stateData.barangKeluar || []).filter(k => String(k.tanggal || '').slice(0, 10) === targetDate);
+
+      masukToday.forEach(m => {
+        const key = (m.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: m.namaItem,
+            uom: m.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].inQty += Number(m.jumlah) || 0;
+        if (m.uom && !map[key].uom) map[key].uom = m.uom;
+        if (m.keterangan) map[key].notes.push(`IN: ${m.keterangan}`);
+      });
+
+      keluarToday.forEach(k => {
+        const key = (k.namaItem || '').toLowerCase().trim();
+        if (!key) return;
+        if (!map[key]) {
+          map[key] = {
+            namaItem: k.namaItem,
+            uom: k.uom || '',
+            inQty: 0,
+            outQty: 0,
+            notes: []
+          };
+        }
+        map[key].outQty += Number(k.jumlah) || 0;
+        if (k.uom && !map[key].uom) map[key].uom = k.uom;
+        if (k.keterangan) map[key].notes.push(`OUT: ${k.keterangan}`);
+      });
+
+      const list = Object.values(map).map(item => {
+        if (!item.uom) {
+          const found = (stateData.rekap || []).find(r => r.namaItem.toLowerCase() === item.namaItem.toLowerCase());
+          if (found && found.uom) item.uom = found.uom;
+        }
+        return {
+          ...item,
+          keteranganGabungan: Array.from(new Set(item.notes)).join(' | ')
+        };
+      });
+
+      return { targetDate, list };
+    }
+
+    function renderTodayRekap() {
+      const { targetDate, list } = getTodayRekapItems();
+      const todayStr = stateData.todayDate || getLocalTodayStr();
+      const isToday = targetDate === todayStr;
+      const q = (document.getElementById('todaySearchInput').value || '').toLowerCase().trim();
+      const typeFilter = document.getElementById('todayTypeFilter').value;
+      const tbody = document.getElementById('todayRekapBody');
+
+      document.getElementById('todayRekapTitle').textContent = isToday
+        ? `Rekap Barang Masuk & Keluar Hari Ini (${targetDate}) • Real-Time`
+        : `Rekap Barang Masuk & Keluar Tanggal (${targetDate}) • Real-Time`;
+
+      const inItems = list.filter(x => x.inQty > 0);
+      const outItems = list.filter(x => x.outQty > 0);
+      const totalInQty = inItems.reduce((sum, x) => sum + x.inQty, 0);
+      const totalOutQty = outItems.reduce((sum, x) => sum + x.outQty, 0);
+
+      const labelWaktu = isToday ? 'Hari Ini' : targetDate;
+      document.getElementById('todayInSummary').textContent =
+        `IN ${labelWaktu}: ${inItems.length} item (${formatNum(totalInQty)})`;
+      document.getElementById('todayOutSummary').textContent =
+        `OUT ${labelWaktu}: ${outItems.length} item (${formatNum(totalOutQty)})`;
+
+      const filtered = list.filter(item => {
+        const matchName = !q || item.namaItem.toLowerCase().includes(q) || item.keteranganGabungan.toLowerCase().includes(q);
+        if (!matchName) return false;
+        if (typeFilter === 'IN') return item.inQty > 0;
+        if (typeFilter === 'OUT') return item.outQty > 0;
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Belum ada barang masuk atau keluar pada tanggal ${escapeHtml(targetDate)}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        let statusBadge = '';
+        if (item.inQty > 0 && item.outQty > 0) {
+          statusBadge = '<span class="badge-in">IN</span> <span class="badge-out">OUT</span>';
+        } else if (item.inQty > 0) {
+          statusBadge = '<span class="badge-in">MASUK (IN)</span>';
+        } else {
+          statusBadge = '<span class="badge-out">KELUAR (OUT)</span>';
+        }
+
+        return `
+          <tr>
+            <td>${statusBadge}</td>
+            <td><strong>${escapeHtml(item.namaItem)}</strong></td>
+            <td>${escapeHtml(item.uom)}</td>
+            <td class="num" style="color: var(--in-color); font-weight: 700;">${item.inQty > 0 ? formatNum(item.inQty) : '-'}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 700;">${item.outQty > 0 ? formatNum(item.outQty) : '-'}</td>
+            <td>${escapeHtml(item.keteranganGabungan || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateItemDropdown() {
+      const select = document.getElementById('itemTrx');
+      const prevVal = select.value;
+      const list = stateData.items.length > 0 ? stateData.items : stateData.rekap.map(r => ({ nama: r.namaItem, uom: r.uom }));
+
+      select.innerHTML = '<option value="">-- Pilih Nama Item --</option>' + list.map(item => {
+        const label = item.uom ? `${item.nama} (${item.uom})` : item.nama;
+        return `<option value="${escapeHtml(item.nama)}">${escapeHtml(label)}</option>`;
+      }).join('');
+
+      if (prevVal) select.value = prevVal;
+    }
+
+    function renderRekapTable() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sec = document.getElementById('sectionFilter').value;
+      const tbody = document.getElementById('rekapBody');
+
+      const filtered = stateData.rekap.filter(r => {
+        const matchSec = sec === 'ALL' || r.section === sec;
+        const matchName = !q || r.namaItem.toLowerCase().includes(q);
+        return matchSec && matchName;
+      });
+
+      tbody.innerHTML = filtered.map(r => {
+        const akhirClass = r.akhir <= 0 ? 'zero-stock' : '';
+        const awalCell = r.rowNumber
+          ? `<input class="awal-input" type="number" step="any" value="${r.awal}" onchange="handleAwalChange(${r.rowNumber}, this.value)" title="Ubah stok awal" />`
+          : `<span>${formatNum(r.awal)}</span>`;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.namaItem)}</strong></td>
+            <td><span class="badge-sec">${escapeHtml(r.section.replace('SECTION ', ''))}</span></td>
+            <td>${escapeHtml(r.uom)}</td>
+            <td class="num">${awalCell}</td>
+            <td class="num" style="color: var(--in-color); font-weight: 600;">${formatNum(r.masuk)}</td>
+            <td class="num" style="color: var(--out-color); font-weight: 600;">${formatNum(r.keluar)}</td>
+            <td class="num"><span class="${akhirClass}">${formatNum(r.akhir)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleSubmitTrx(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSimpanTrx');
+      const statusEl = document.getElementById('formStatus');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      statusEl.className = 'status-msg';
+      statusEl.style.display = 'none';
+
+      const payload = {
+        tipe: document.getElementById('tipeTrx').value,
+        tanggal: document.getElementById('tanggalTrx').value,
+        namaItem: document.getElementById('itemTrx').value,
+        jumlah: document.getElementById('jumlahTrx').value,
+        keterangan: document.getElementById('ketTrx').value
+      };
+
+      try {
+        const res = await callApiPost({
+          action: 'simpanTransaksi',
+          payload: payload
+        });
+
+        if (!res.success) throw new Error(res.message || 'Gagal menyimpan transaksi.');
+
+        stateData = res.data;
+        renderAll();
+        document.getElementById('jumlahTrx').value = '';
+        document.getElementById('ketTrx').value = '';
+        statusEl.className = 'status-msg status-ok';
+        statusEl.textContent = res.message;
+      } catch (err) {
+        statusEl.className = 'status-msg status-err';
+        statusEl.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan ke Spreadsheet';
+      }
+    }
+
+    async function handleAwalChange(rowNumber, val) {
+      try {
+        const res = await callApiPost({
+          action: 'updateStokAwal',
+          rowNumber: rowNumber,
+          nilaiAwal: val
+        });
+
+        if (!res.success) throw new Error(res.message || 'Gagal update stok awal.');
+
+        stateData = res.data;
+        renderAll();
+      } catch (err) {
+        alert('Gagal update stok awal: ' + err.message);
+      }
+    }
+
+    function renderCharts() {
+      const aktif = stateData.rekap.filter(r => r.masuk > 0 || r.keluar > 0);
+      const labels = aktif.map(r => r.namaItem);
+      const inVals = aktif.map(r => r.masuk);
+      const outVals = aktif.map(r => r.keluar);
+
+      if (movementChartInstance) movementChartInstance.destroy();
+      movementChartInstance = new Chart(document.getElementById('movementChart'), {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Belum ada transaksi'],
+          datasets: [
+            { label: 'IN (Masuk)', data: inVals.length ? inVals : [0], backgroundColor: '#0e8a64' },
+            { label: 'OUT (Keluar)', data: outVals.length ? outVals : [0], backgroundColor: '#d9534f' }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+      });
+
+      const secList = ['SECTION HOT', 'SECTION VEGGIE', 'SECTION COLD', 'SECTION FLOOR'];
+      const secCounts = secList.map(
+        s => stateData.rekap.filter(r => r.section === s).length
+      );
+
+      if (sectionChartInstance) sectionChartInstance.destroy();
+      sectionChartInstance = new Chart(document.getElementById('sectionChart'), {
+        type: 'doughnut',
+        data: {
+          labels: secList,
+          datasets: [{
+            data: secCounts,
+            backgroundColor: ['#006a64', '#38a397', '#9ad3cc', '#f59e0b']
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function formatNum(num) {
+      const n = Number(num) || 0;
+      return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
