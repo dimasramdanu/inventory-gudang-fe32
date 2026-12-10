@@ -415,7 +415,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Total Item Terdaftar</div>
           <div class="kpi-value" id="kpiTotalItem">0</div>
-          <div class="kpi-sub">Hot, Veggie &amp; Cold</div>
+          <div class="kpi-sub">Hot, Veggie, Cold &amp; Floor</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Item Aktif Bergerak</div>
@@ -462,8 +462,8 @@
                 <th>Status</th>
                 <th>Nama Item</th>
                 <th>UoM</th>
-                <th class="num">IN Hari Ini</th>
-                <th class="num">OUT Hari Ini</th>
+                <th class="num">IN</th>
+                <th class="num">OUT</th>
                 <th>Keterangan</th>
               </tr>
             </thead>
@@ -513,6 +513,7 @@
               <option value="SECTION HOT">SECTION HOT</option>
               <option value="SECTION VEGGIE">SECTION VEGGIE</option>
               <option value="SECTION COLD">SECTION COLD</option>
+              <option value="SECTION FLOOR">SECTION FLOOR</option>
             </select>
           </div>
           <div class="table-wrap">
@@ -550,7 +551,6 @@
   </div>
 
   <script>
-    // GANTI DENGAN URL /exec WEB APP APPS SCRIPT ANDA
     const API_URL = 'https://script.google.com/macros/s/AKfycbzsPofnBRt0T_93ienjcYBJGCBO4pfCKvi3GI6rUKulTmokOxnmSXKV83ERY8O13b9VBw/exec';
 
     const SESSION_KEY = '88seoul_logged_user';
@@ -758,20 +758,4 @@
       const typeFilter = document.getElementById('todayTypeFilter').value;
       const tbody = document.getElementById('todayRekapBody');
 
-      document.getElementById('todayRekapTitle').textContent = isToday
-        ? `Rekap Barang Masuk & Keluar Hari Ini (${targetDate}) • Real-Time`
-        : `Rekap Barang Masuk & Keluar Tanggal (${targetDate}) • Real-Time`;
-
-      const inItems = list.filter(x => x.inQty > 0);
-      const outItems = list.filter(x => x.outQty > 0);
-      const totalInQty = inItems.reduce((sum, x) => sum + x.inQty, 0);
-      const totalOutQty = outItems.reduce((sum, x) => sum + x.outQty, 0);
-
-      const labelWaktu = isToday ? 'Hari Ini' : targetDate;
-      document.getElementById('todayInSummary').textContent =
-        `IN ${labelWaktu}: ${inItems.length} item (${formatNum(totalInQty)})`;
-      document.getElementById('todayOutSummary').textContent =
-        `OUT ${labelWaktu}: ${outItems.length} item (${formatNum(totalOutQty)})`;
-
-      const filtered = list.filter(item => {
-        const matchName = !q || item.namaItem.toLowerCase().includes(q) || item.keteranganGabungan.toLowerCase().includes(q);
+      document.getElementById('todayRekapTitle
